@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>תותים - מחשבון נסיעות ועמלות סדרן</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Heebo', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-active {
+      color: #e11d48;
+      border-bottom: 2.5px solid #e11d48;
+    }
+    .mobile-nav-active {
+      color: #e11d48;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-l from-rose-600 to-rose-700 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-2xl shadow-inner">
+          🍓
+        </div>
+        <div>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight leading-tight">תותים — ניהול נסיעות</h1>
+          <p class="text-xs text-rose-100">חישוב ק״מ, הכנסות ועמלת סדרן</p>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden md:flex items-center gap-2 bg-white/10 p-1 rounded-xl">
+        <button type="button" data-tab="calc" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-rose-700 shadow-sm">
+          מחשבון נסיעה
+        </button>
+        <button type="button" data-tab="history" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition text-white/90 hover:bg-white/15">
+          יומן נסיעות (<span id="navHistoryCount">0</span>)
+        </button>
+        <button type="button" data-tab="settings" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition text-white/90 hover:bg-white/15">
+          הגדרות ותעריפים
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- ==================== TAB 1: CALCULATOR ==================== -->
+    <section id="tab-calc" class="tab-panel space-y-5">
+
+      <!-- Route & Distance Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base md:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="map-pin" class="w-5 h-5 text-rose-600"></i>
+            פרטי המסלול
+          </h2>
+          <span id="distanceSourceBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            ממתין לחישוב
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-end">
+          <div>
+            <label for="startInput" class="block text-xs font-semibold text-slate-600 mb-1">התחלה (מוצא)</label>
+            <input id="startInput" list="ilCitiesList" type="text" value="בני ברק" placeholder="לדוגמה: בני ברק"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm font-medium transition" />
+          </div>
+
+          <button id="swapBtn" type="button" title="החלף מוצא ויעד"
+            class="mx-auto md:mb-0.5 w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-600 flex items-center justify-center transition">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          </button>
+
+          <div>
+            <label for="endInput" class="block text-xs font-semibold text-slate-600 mb-1">סיום (יעד)</label>
+            <input id="endInput" list="ilCitiesList" type="text" value="אשדוד" placeholder="לדוגמה: אשדוד"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm font-medium transition" />
+          </div>
+        </div>
+
+        <datalist id="ilCitiesList"></datalist>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="roundTripCheck" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
+            <span class="text-sm font-medium text-slate-700">נסיעה הלוך ושוב (כפול 2)</span>
+          </label>
+
+          <button id="calcRouteBtn" type="button"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 transition shadow-sm">
+            <i data-lucide="navigation" class="w-4 h-4"></i>
+            חשב מרחק מסלול
+          </button>
+        </div>
+
+        <!-- Editable Distance, Price & Commission -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+          <div>
+            <label for="kmInput" class="block text-xs font-semibold text-slate-600 mb-1">מרחק נסיעה (ק״מ)</label>
+            <div class="relative">
+              <input id="kmInput" type="number" min="0" step="0.1" value="0"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base font-bold text-slate-800" />
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-semibold">ק״מ</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="grossInput" class="block text-xs font-semibold text-slate-600">מחיר נסיעה / הכנסה (₪)</label>
+              <button id="autoPriceBtn" type="button" class="text-[11px] font-semibold text-rose-600 hover:underline">
+                אוטומטי
+              </button>
+            </div>
+            <div class="relative">
+              <input id="grossInput" type="number" min="0" step="1" value="0"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base font-bold text-slate-800" />
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-semibold">₪</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="commissionInput" class="block text-xs font-semibold text-slate-600 mb-1">אחוז סדרן ״תותים״ (%)</label>
+            <div class="relative">
+              <input id="commissionInput" type="number" min="0" max="100" step="0.5" value="15"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-base font-bold text-rose-700" />
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-semibold">%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Breakdown Card -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl shadow-lg p-5 md:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+            <i data-lucide="calculator" class="w-4 h-4 text-rose-400"></i>
+            סיכום חישוב לנסיעה
+          </h3>
+          <span id="routeSummaryText" class="text-xs font-medium text-slate-300 bg-white/10 px-2.5 py-1 rounded-full">
+            בני ברק ← אשדוד
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+            <div class="text-xs text-slate-400">קילומטרים</div>
+            <div id="resKm" class="text-xl font-extrabold mt-0.5">0 ק״מ</div>
+          </div>
+          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+            <div class="text-xs text-slate-400">הכנסה ברוטו</div>
+            <div id="resGross" class="text-xl font-extrabold mt-0.5">₪0</div>
+          </div>
+          <div class="bg-rose-500/15 rounded-xl p-3 border border-rose-400/30">
+            <div class="text-xs text-rose-200">לתשלום ל״תותים״ (<span id="resPct">15</span>%)</div>
+            <div id="resTutim" class="text-xl font-extrabold text-rose-300 mt-0.5">₪0</div>
+          </div>
+          <div class="bg-emerald-500/15 rounded-xl p-3 border border-emerald-400/30">
+            <div class="text-xs text-emerald-200">רווח נקי לנהג</div>
+            <div id="resNet" class="text-xl font-extrabold text-emerald-300 mt-0.5">₪0</div>
+          </div>
+        </div>
+
+        <div id="fuelRow" class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 pt-1 border-t border-white/10">
+          <span>הוצאת דלק משוערת: <strong id="resFuel" class="text-amber-300">₪0</strong></span>
+          <span>נטו אחרי תותים ודלק: <strong id="resNetAfterFuel" class="text-emerald-300 text-sm">₪0</strong></span>
+        </div>
+
+        <!-- Save Trip Bar -->
+        <div class="pt-2 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <input id="tripNoteInput" type="text" placeholder="הערה אופציונלית (שם נוסע / מזומן / ביט)"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white placeholder-slate-400 text-sm outline-none focus:border-rose-400" />
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer select-none px-2">
+            <input id="paidTutimCheck" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+            כבר שולם לתותים
+          </label>
+          <button id="saveTripBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            שמור נסיעה ליומן
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: HISTORY ==================== -->
+    <section id="tab-history" class="tab-panel hidden space-y-5">
+
+      <!-- Period Filter & Actions -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-1.5" id="filterButtons">
+          <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white">הכל</button>
+          <button type="button" data-filter="today" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">היום</button>
+          <button type="button" data-filter="week" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">השבוע</button>
+          <button type="button" data-filter="month" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">החודש</button>
+          <button type="button" data-filter="unpaid" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">חוב פתוח לתותים</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="markAllPaidBtn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+            סמן הכל כשולם
+          </button>
+          <button id="exportCsvBtn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            ייצוא CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary KPIs -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">סה״כ ק״מ</div>
+          <div id="sumKm" class="text-xl font-extrabold text-slate-800 mt-1">0 ק״מ</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">סה״כ הכנסה ברוטו</div>
+          <div id="sumGross" class="text-xl font-extrabold text-slate-800 mt-1">₪0</div>
+        </div>
+        <div class="bg-rose-50 rounded-2xl p-4 border border-rose-200 shadow-sm">
+          <div class="text-xs text-rose-700 font-semibold">עמלת תותים (חוב פתוח)</div>
+          <div id="sumTutim" class="text-xl font-extrabold text-rose-700 mt-1">₪0</div>
+          <div id="sumTutimUnpaid" class="text-[11px] text-rose-600 mt-0.5 font-medium">פתוח לתשלום: ₪0</div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 shadow-sm">
+          <div class="text-xs text-emerald-700 font-semibold">סה״כ רווח נקי</div>
+          <div id="sumNet" class="text-xl font-extrabold text-emerald-700 mt-1">₪0</div>
+        </div>
+      </div>
+
+      <!-- Trips List -->
+      <div id="tripsList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6 space-y-4">
+        <h2 class="text-base md:text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="sliders" class="w-5 h-5 text-rose-600"></i>
+          הגדרות תעריפים וסדרן ״תותים״
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="setCommission" class="block text-xs font-semibold text-slate-600 mb-1">אחוז עמלה ברירת מחדל לתותים (%)</label>
+            <input id="setCommission" type="number" min="0" max="100" step="0.5"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-rose-500" />
+          </div>
+          <div>
+            <label for="setRatePerKm" class="block text-xs font-semibold text-slate-600 mb-1">תעריף ברירת מחדל לק״מ (₪)</label>
+            <input id="setRatePerKm" type="number" min="0" step="0.1"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-rose-500" />
+          </div>
+          <div>
+            <label for="setBaseFare" class="block text-xs font-semibold text-slate-600 mb-1">מחיר פתיחה / בסיס לנסיעה (₪)</label>
+            <input id="setBaseFare" type="number" min="0" step="1"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-rose-500" />
+          </div>
+          <div>
+            <label for="setFuelPrice" class="block text-xs font-semibold text-slate-600 mb-1">מחיר ליטר דלק (₪)</label>
+            <input id="setFuelPrice" type="number" min="0" step="0.1"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-rose-500" />
+          </div>
+          <div>
+            <label for="setFuelKmPerLiter" class="block text-xs font-semibold text-slate-600 mb-1">צריכת דלק ממוצעת (ק״מ לליטר)</label>
+            <input id="setFuelKmPerLiter" type="number" min="1" step="0.5"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-rose-500" />
+          </div>
+          <div class="flex items-end pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="setShowFuel" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
+              <span class="text-sm font-medium text-slate-700">הצג חישוב הוצאת דלק בסיכום</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center gap-3">
+          <button id="saveSettingsBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition shadow-sm">
+            שמור הגדרות
+          </button>
+          <button id="clearAllTripsBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-semibold transition">
+            מחק את כל היסטוריית הנסיעות
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around py-2 shadow-lg">
+    <button type="button" data-tab="calc" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-xs font-bold mobile-nav-active">
+      <i data-lucide="calculator" class="w-5 h-5"></i>
+      <span>מחשבון</span>
+    </button>
+    <button type="button" data-tab="history" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-xs font-semibold text-slate-500">
+      <i data-lucide="list" class="w-5 h-5"></i>
+      <span>יומן (<span id="mobileHistoryCount">0</span>)</span>
+    </button>
+    <button type="button" data-tab="settings" class="mobile-nav-btn flex flex-col items-center gap-0.5 text-xs font-semibold text-slate-500">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span>הגדרות</span>
+    </button>
+  </nav>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">אישור פעולה</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">ביטול</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">אישור</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    // Verified Israeli cities fallback coordinates (lat, lng)
+    const IL_CITIES = {
+      "תל אביב": [32.0800, 34.7800],
+      "ירושלים": [31.7767, 35.2342],
+      "חיפה": [32.8192, 34.9992],
+      "ראשון לציון": [31.9500, 34.8000],
+      "פתח תקווה": [32.0833, 34.8833],
+      "אשדוד": [31.7978, 34.6503],
+      "נתניה": [32.3286, 34.8567],
+      "באר שבע": [31.2522, 34.7867],
+      "חולון": [32.0167, 34.7667],
+      "בני ברק": [32.0807, 34.8338],
+      "רמת גן": [32.0700, 34.8235],
+      "אשקלון": [31.6658, 34.5664],
+      "רחובות": [31.8914, 34.8078],
+      "בת ים": [32.0231, 34.7503],
+      "בית שמש": [31.7514, 34.9886],
+      "כפר סבא": [32.1858, 34.9077],
+      "מודיעין": [31.9077, 35.0076],
+      "חדרה": [32.4500, 34.9167],
+      "הרצליה": [32.1556, 34.8422],
+      "נצרת": [32.7021, 35.2978],
+      "לוד": [31.9656, 34.8917],
+      "רמלה": [31.9275, 34.8625],
+      "רעננה": [32.1833, 34.8667],
+      "נהריה": [33.0036, 35.0925],
+      "עפולה": [32.6078, 35.2897],
+      "גבעתיים": [32.0697, 34.8117],
+      "הוד השרון": [32.1500, 34.8833],
+      "ראש העין": [32.0833, 34.9500],
+      "קריית גת": [31.6061, 34.7717],
+      "אילת": [29.5500, 34.9500],
+      "נס ציונה": [31.9333, 34.8000],
+      "עכו": [32.9261, 35.0839],
+      "אלעד": [32.0523, 34.9512],
+      "רמת השרון": [32.1461, 34.8394],
+      "כרמיאל": [32.9000, 35.2833],
+      "טבריה": [32.7897, 35.5247],
+      "צפת": [32.9658, 35.4983],
+      "נתיבות": [31.4167, 34.5833],
+      "באר יעקב": [31.9436, 34.8392],
+      "יהוד": [32.0333, 34.8833],
+      "אופקים": [31.2833, 34.6167],
+      "גדרה": [31.8139, 34.7783],
+      "קריית אונו": [32.0636, 34.8553],
+      "אור יהודה": [32.0333, 34.8500]
+    };
+
+    const STORAGE_TRIPS_KEY = "tutim_rides_trips_v1";
+    const STORAGE_SETTINGS_KEY = "tutim_rides_settings_v1";
+
+    const DEFAULT_SETTINGS = {
+      commissionPct: 15,
+      ratePerKm: 5.5,
+      baseFare: 0,
+      fuelPrice: 7.3,
+      fuelKmPerLiter: 12,
+      showFuel: true
+    };
+
+    let state = {
+      settings: { ...DEFAULT_SETTINGS },
+      trips: [],
+      filter: "all",
+      manualPriceOverride: false,
+      baseOneWayKm: 0,
+      pendingConfirmAction: null
+    };
+
+    // Safe localStorage helpers
+    function loadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Ignore storage quota or sandbox restriction
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      state.pendingConfirmAction = onConfirm;
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirm() {
+      state.pendingConfirmAction = null;
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    // Populate datalist
+    function initCityDatalist() {
+      const dl = document.getElementById("ilCitiesList");
+      dl.innerHTML = Object.keys(IL_CITIES)
+        .map(city => `<option value="${city}"></option>`)
+        .join("");
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function findLocalCityCoords(query) {
+      const clean = (query || "").trim();
+      if (!clean) return null;
+      if (IL_CITIES[clean]) return IL_CITIES[clean];
+      const match = Object.keys(IL_CITIES).find(
+        c => clean.includes(c) || c.includes(clean)
+      );
+      return match ? IL_CITIES[match] : null;
+    }
+
+    async function geocodePlace(query) {
+      const local = findLocalCityCoords(query);
+      if (local) return { coords: local, source: "local" };
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Geocode failed");
+      const data = await res.json();
+      if (!data || !data.length) throw new Error("Place not found");
+      return {
+        coords: [parseFloat(data[0].lat), parseFloat(data[0].lon)],
+        source: "osm"
+      };
+    }
+
+    async function calculateRouteDistance() {
+      const start = document.getElementById("startInput").value.trim();
+      const end = document.getElementById("endInput").value.trim();
+      const badge = document.getElementById("distanceSourceBadge");
+
+      if (!start || !end) {
+        showToast("נא להזין עיר מוצא ועיר יעד");
+        return;
+      }
+
+      badge.textContent = "מחשב מסלול...";
+      badge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+
+      let km = 0;
+      let usedOsrm = false;
+
+      try {
+        const [p1, p2] = await Promise.all([geocodePlace(start), geocodePlace(end)]);
+        try {
+          const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${p1.coords[1]},${p1.coords[0]};${p2.coords[1]},${p2.coords[0]}?overview=false`;
+          const routeRes = await fetch(osrmUrl);
+          if (routeRes.ok) {
+            const routeData = await routeRes.json();
+            if (routeData.routes && routeData.routes.length > 0) {
+              km = routeData.routes[0].distance / 1000;
+              usedOsrm = true;
+            }
+          }
+        } catch (e) {
+          // Fall back to road-adjusted Haversine
+        }
+
+        if (!usedOsrm) {
+          km = haversineKm(p1.coords[0], p1.coords[1], p2.coords[0], p2.coords[1]) * 1.22;
+        }
+
+        state.baseOneWayKm = Math.round(km * 10) / 10;
+        applyRoundTripAndRecalc();
+
+        badge.textContent = usedOsrm ? "מסלול כביש מדויק" : "הערכת מרחק כביש";
+        badge.className = usedOsrm
+          ? "text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700"
+          : "text-xs font-medium px-2.5 py-1 rounded-full bg-blue-100 text-blue-700";
+      } catch (e) {
+        badge.textContent = "לא נמצא אוטומטית — הזן ק״מ ידנית";
+        badge.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-rose-100 text-rose-700";
+        showToast("לא הצלחנו לאתר את הכתובת אוטומטית, אפשר להזין ק״מ ידנית");
+      }
+    }
+
+    function applyRoundTripAndRecalc() {
+      const isRound = document.getElementById("roundTripCheck").checked;
+      const finalKm = Math.round((state.baseOneWayKm * (isRound ? 2 : 1)) * 10) / 10;
+      document.getElementById("kmInput").value = finalKm;
+      if (!state.manualPriceOverride) {
+        updateAutoPrice(finalKm);
+      }
+      renderCalculation();
+    }
+
+    function updateAutoPrice(km) {
+      const price = Math.round(state.settings.baseFare + km * state.settings.ratePerKm);
+      document.getElementById("grossInput").value = price;
+    }
+
+    function getCurrentCalcValues() {
+      const start = document.getElementById("startInput").value.trim() || "לא צוין";
+      const end = document.getElementById("endInput").value.trim() || "לא צוין";
+      const km = Math.max(0, parseFloat(document.getElementById("kmInput").value) || 0);
+      const gross = Math.max(0, parseFloat(document.getElementById("grossInput").value) || 0);
+      const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById("commissionInput").value) || 0));
+      const tutimFee = Math.round((gross * (pct / 100)) * 10) / 10;
+      const net = Math.round((gross - tutimFee) * 10) / 10;
+      const kpl = Math.max(1, state.settings.fuelKmPerLiter || 12);
+      const fuelCost = Math.round(((km / kpl) * (state.settings.fuelPrice || 0)) * 10) / 10;
+      const netAfterFuel = Math.round((net - fuelCost) * 10) / 10;
+      return { start, end, km, gross, pct, tutimFee, net, fuelCost, netAfterFuel };
+    }
+
+    function renderCalculation() {
+      const v = getCurrentCalcValues();
+      document.getElementById("routeSummaryText").textContent = `${v.start} ← ${v.end}`;
+      document.getElementById("resKm").textContent = `${v.km.toFixed(1)} ק״מ`;
+      document.getElementById("resGross").textContent = `₪${v.gross.toLocaleString("he-IL")}`;
+      document.getElementById("resPct").textContent = v.pct;
+      document.getElementById("resTutim").textContent = `₪${v.tutimFee.toLocaleString("he-IL")}`;
+      document.getElementById("resNet").textContent = `₪${v.net.toLocaleString("he-IL")}`;
+      document.getElementById("resFuel").textContent = `₪${v.fuelCost.toLocaleString("he-IL")}`;
+      document.getElementById("resNetAfterFuel").textContent = `₪${v.netAfterFuel.toLocaleString("he-IL")}`;
+
+      const fuelRow = document.getElementById("fuelRow");
+      fuelRow.classList.toggle("hidden", !state.settings.showFuel);
+    }
+
+    function saveCurrentTrip() {
+      const v = getCurrentCalcValues();
+      if (v.km <= 0 && v.gross <= 0) {
+        showToast("נא להזין מרחק או מחיר נסיעה לפני השמירה");
+        return;
+      }
+      const trip = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        createdAt: new Date().toISOString(),
+        start: v.start,
+        end: v.end,
+        km: v.km,
+        gross: v.gross,
+        pct: v.pct,
+        tutimFee: v.tutimFee,
+        net: v.net,
+        fuelCost: v.fuelCost,
+        paidToTutim: document.getElementById("paidTutimCheck").checked,
+        note: document.getElementById("tripNoteInput").value.trim()
+      };
+      state.trips.unshift(trip);
+      saveStorage(STORAGE_TRIPS_KEY, state.trips);
+      document.getElementById("tripNoteInput").value = "";
+      document.getElementById("paidTutimCheck").checked = false;
+      renderHistory();
+      showToast("הנסיעה נשמרה בהצלחה ליומן!");
+    }
+
+    function getFilteredTrips() {
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startOfWeek = startOfDay - now.getDay() * 86400000;
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+      return state.trips.filter(t => {
+        const ts = new Date(t.createdAt).getTime();
+        if (state.filter === "today") return ts >= startOfDay;
+        if (state.filter === "week") return ts >= startOfWeek;
+        if (state.filter === "month") return ts >= startOfMonth;
+        if (state.filter === "unpaid") return !t.paidToTutim;
+        return true;
+      });
+    }
+
+    function renderHistory() {
+      document.getElementById("navHistoryCount").textContent = state.trips.length;
+      document.getElementById("mobileHistoryCount").textContent = state.trips.length;
+
+      const list = getFilteredTrips();
+      const sumKm = list.reduce((a, b) => a + (b.km || 0), 0);
+      const sumGross = list.reduce((a, b) => a + (b.gross || 0), 0);
+      const sumTutim = list.reduce((a, b) => a + (b.tutimFee || 0), 0);
+      const sumUnpaid = list.filter(t => !t.paidToTutim).reduce((a, b) => a + (b.tutimFee || 0), 0);
+      const sumNet = list.reduce((a, b) => a + (b.net || 0), 0);
+
+      document.getElementById("sumKm").textContent = `${sumKm.toFixed(1)} ק״מ`;
+      document.getElementById("sumGross").textContent = `₪${Math.round(sumGross).toLocaleString("he-IL")}`;
+      document.getElementById("sumTutim").textContent = `₪${Math.round(sumTutim).toLocaleString("he-IL")}`;
+      document.getElementById("sumTutimUnpaid").textContent = `פתוח לתשלום: ₪${Math.round(sumUnpaid).toLocaleString("he-IL")}`;
+      document.getElementById("sumNet").textContent = `₪${Math.round(sumNet).toLocaleString("he-IL")}`;
+
+      const container = document.getElementById("tripsList");
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+            <div class="text-3xl mb-2">🍓</div>
+            <p class="font-semibold text-slate-700">אין נסיעות להצגה בסינון זה</p>
+            <p class="text-xs mt-1">חשב נסיעה במחשבון ולחץ על ״שמור נסיעה ליומן״ כדי לעקוב אחר ההכנסות והתשלום לתותים.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const dt = new Date(t.createdAt);
+        const dateStr = dt.toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", year: "2-digit" });
+        const timeStr = dt.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+        const paidBadge = t.paidToTutim
+          ? `<button type="button" data-action="toggle-paid" data-id="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition">שולם לתותים ✓</button>`
+          : `<button type="button" data-action="toggle-paid" data-id="${t.id}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-700 hover:bg-rose-200 transition">ממתין לתשלום</button>`;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-slate-900 text-sm md:text-base">${escapeHtml(t.start)} ← ${escapeHtml(t.end)}</span>
+                <span class="text-xs text-slate-400">${dateStr} • ${timeStr}</span>
+              </div>
+              <div class="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1">
+                <span>מרחק: <strong>${Number(t.km).toFixed(1)} ק״מ</strong></span>
+                <span>ברוטו: <strong>₪${t.gross}</strong></span>
+                <span class="text-rose-700">תותים (${t.pct}%): <strong>₪${t.tutimFee}</strong></span>
+                <span class="text-emerald-700">נטו: <strong>₪${t.net}</strong></span>
+              </div>
+              ${t.note ? `<div class="text-xs text-slate-500 italic">הערה: ${escapeHtml(t.note)}</div>` : ""}
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              ${paidBadge}
+              <button type="button" data-action="delete" data-id="${t.id}" title="מחק נסיעה"
+                class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function exportCsv() {
+      const list = getFilteredTrips();
+      if (!list.length) {
+        showToast("אין נסיעות לייצוא");
+        return;
+      }
+      const headers = ["תאריך", "שעה", "מוצא", "יעד", "קילומטרים", "ברוטו (₪)", "אחוז תותים", "עמלת תותים (₪)", "רווח נקי (₪)", "שולם לתותים", "הערה"];
+      const rows = list.map(t => {
+        const dt = new Date(t.createdAt);
+        return [
+          dt.toLocaleDateString("he-IL"),
+          dt.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }),
+          t.start,
+          t.end,
+          t.km,
+          t.gross,
+          t.pct + "%",
+          t.tutimFee,
+          t.net,
+          t.paidToTutim ? "כן" : "לא",
+          t.note || ""
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tutim-rides-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("קובץ CSV ירד בהצלחה");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? "nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-rose-700 shadow-sm"
+          : "nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold transition text-white/90 hover:bg-white/15";
+      });
+
+      document.querySelectorAll(".mobile-nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("mobile-nav-active", active);
+        btn.classList.toggle("text-slate-500", !active);
+      });
+
+      if (tabName === "history") renderHistory();
+    }
+
+    function populateSettingsForm() {
+      document.getElementById("setCommission").value = state.settings.commissionPct;
+      document.getElementById("setRatePerKm").value = state.settings.ratePerKm;
+      document.getElementById("setBaseFare").value = state.settings.baseFare;
+      document.getElementById("setFuelPrice").value = state.settings.fuelPrice;
+      document.getElementById("setFuelKmPerLiter").value = state.settings.fuelKmPerLiter;
+      document.getElementById("setShowFuel").checked = !!state.settings.showFuel;
+      document.getElementById("commissionInput").value = state.settings.commissionPct;
+    }
+
+    function saveSettingsForm() {
+      state.settings = {
+        commissionPct: Math.min(100, Math.max(0, parseFloat(document.getElementById("setCommission").value) || 0)),
+        ratePerKm: Math.max(0, parseFloat(document.getElementById("setRatePerKm").value) || 0),
+        baseFare: Math.max(0, parseFloat(document.getElementById("setBaseFare").value) || 0),
+        fuelPrice: Math.max(0, parseFloat(document.getElementById("setFuelPrice").value) || 0),
+        fuelKmPerLiter: Math.max(1, parseFloat(document.getElementById("setFuelKmPerLiter").value) || 12),
+        showFuel: document.getElementById("setShowFuel").checked
+      };
+      saveStorage(STORAGE_SETTINGS_KEY, state.settings);
+      document.getElementById("commissionInput").value = state.settings.commissionPct;
+      if (!state.manualPriceOverride) {
+        updateAutoPrice(parseFloat(document.getElementById("kmInput").value) || 0);
+      }
+      renderCalculation();
+      showToast("ההגדרות נשמרו בהצלחה");
+    }
+
+    // Event wiring
+    window.addEventListener("DOMContentLoaded", () => {
+      state.settings = { ...DEFAULT_SETTINGS, ...loadStorage(STORAGE_SETTINGS_KEY, {}) };
+      state.trips = loadStorage(STORAGE_TRIPS_KEY, []);
+
+      initCityDatalist();
+      populateSettingsForm();
+      renderHistory();
+
+      // Nav tabs
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Route & Calc controls
+      document.getElementById("calcRouteBtn").addEventListener("click", calculateRouteDistance);
+      document.getElementById("swapBtn").addEventListener("click", () => {
+        const s = document.getElementById("startInput");
+        const e = document.getElementById("endInput");
+        [s.value, e.value] = [e.value, s.value];
+        calculateRouteDistance();
+      });
+
+      document.getElementById("roundTripCheck").addEventListener("change", applyRoundTripAndRecalc);
+
+      document.getElementById("kmInput").addEventListener("input", () => {
+        const km = Math.max(0, parseFloat(document.getElementById("kmInput").value) || 0);
+        const isRound = document.getElementById("roundTripCheck").checked;
+        state.baseOneWayKm = isRound ? km / 2 : km;
+        if (!state.manualPriceOverride) updateAutoPrice(km);
+        renderCalculation();
+      });
+
+      document.getElementById("grossInput").addEventListener("input", () => {
+        state.manualPriceOverride = true;
+        renderCalculation();
+      });
+
+      document.getElementById("autoPriceBtn").addEventListener("click", () => {
+        state.manualPriceOverride = false;
+        updateAutoPrice(parseFloat(document.getElementById("kmInput").value) || 0);
+        renderCalculation();
+        showToast("המחיר חזר לחישוב אוטומטי לפי ק״מ");
+      });
+
+      document.getElementById("commissionInput").addEventListener("input", renderCalculation);
+      document.getElementById("startInput").addEventListener("input", renderCalculation);
+      document.getElementById("endInput").addEventListener("input", renderCalculation);
+      document.getElementById("saveTripBtn").addEventListener("click", saveCurrentTrip);
+
+      // History filters & delegation
+      document.getElementById("filterButtons").addEventListener("click", e => {
+        const btn = e.target.closest(".filter-btn");
+        if (!btn) return;
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          const active = b.dataset.filter === state.filter;
+          b.className = active
+            ? "filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white"
+            : "filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        });
+        renderHistory();
+      });
+
+      document.getElementById("tripsList").addEventListener("click", e => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === "toggle-paid") {
+          const trip = state.trips.find(t => t.id === id);
+          if (trip) {
+            trip.paidToTutim = !trip.paidToTutim;
+            saveStorage(STORAGE_TRIPS_KEY, state.trips);
+            renderHistory();
+          }
+        } else if (btn.dataset.action === "delete") {
+          openConfirm("מחיקת נסיעה", "האם למחוק נסיעה זו מיומן הנסיעות?", () => {
+            state.trips = state.trips.filter(t => t.id !== id);
+            saveStorage(STORAGE_TRIPS_KEY, state.trips);
+            renderHistory();
+            showToast("הנסיעה נמחקה");
+          });
+        }
+      });
+
+      document.getElementById("markAllPaidBtn").addEventListener("click", () => {
+        const unpaidCount = state.trips.filter(t => !t.paidToTutim).length;
+        if (!unpaidCount) {
+          showToast("כל הנסיעות כבר מסומנות כשולמו");
+          return;
+        }
+        openConfirm("סימון הכל כשולם", `לסמן ${unpaidCount} נסיעות כשולמו לסדרן ״תותים״?`, () => {
+          state.trips.forEach(t => { t.paidToTutim = true; });
+          saveStorage(STORAGE_TRIPS_KEY, state.trips);
+          renderHistory();
+          showToast("כל הנסיעות סומנו כשולמו");
+        });
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+
+      // Settings controls
+      document.getElementById("saveSettingsBtn").addEventListener("click", saveSettingsForm);
+      document.getElementById("clearAllTripsBtn").addEventListener("click", () => {
+        if (!state.trips.length) {
+          showToast("היומן כבר ריק");
+          return;
+        }
+        openConfirm("מחיקת כל ההיסטוריה", "פעולה זו תמחק לצמיתות את כל הנסיעות השמורות. להמשיך?", () => {
+          state.trips = [];
+          saveStorage(STORAGE_TRIPS_KEY, state.trips);
+          renderHistory();
+          showToast("היומן נוקה");
+        });
+      });
+
+      // Confirm modal controls
+      document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+      document.getElementById("confirmOkBtn").addEventListener("click", () => {
+        if (state.pendingConfirmAction) state.pendingConfirmAction();
+        closeConfirm();
+      });
+
+      if (window.lucide) lucide.createIcons();
+
+      // Initial calculation for default "בני ברק -> אשדוד"
+      calculateRouteDistance();
+    });
+  </script>
+</body>
+</html>
