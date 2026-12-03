@@ -1,0 +1,16 @@
+{
+  "name": "tutim-rides",
+  "version": "1.0.0",
+  "description": "אפליקציית תותים לחישוב נסיעות, קילומטרים, הכנסות ועמלת סדרן",
+  "main": "www/index.html",
+  "scripts": {
+    "build": "echo 'Static web app ready in www/'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

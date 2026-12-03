@@ -1,0 +1,8 @@
+{
+  "appId": "com.tutim.rides",
+  "appName": "תותים - ניהול נסיעות",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
